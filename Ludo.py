@@ -16,18 +16,18 @@ pygame.init()
 pygame.display.set_caption("Ludo")
 screen = pygame.display.set_mode((680, 700), SCALED)
 
-board  = pygame.image.load('Board.png')
+board  = pygame.image.load('Board.jpg')
 star   = pygame.image.load('star.png')
-one    = pygame.image.load('1.png')
-two    = pygame.image.load('2.png')
-three  = pygame.image.load('3.png')
-four   = pygame.image.load('4.png')
-five   = pygame.image.load('5.png')
-six    = pygame.image.load('6.png')
+one    = pygame.image.load('1.jpg')
+two    = pygame.image.load('2.jpg')
+three  = pygame.image.load('3.jpg')
+four   = pygame.image.load('4.jpg')
+five   = pygame.image.load('5.jpg')
+six    = pygame.image.load('6.jpg')
 
-red    = pygame.image.load('red.png')
-blue   = pygame.image.load('blue.png')
-green  = pygame.image.load('green.png')
+red    = pygame.image.load('red.jpg')
+blue   = pygame.image.load('blue.jpg')
+green  = pygame.image.load('green.jpg')
 yellow = pygame.image.load('yellow.png')
 
 DICE  = [one, two, three, four, five, six]
@@ -54,20 +54,21 @@ SMALL_FONT = pygame.font.Font('freesansbold.ttf', 10)
 #  BOARD DATA
 # ─────────────────────────────────────────────
 
-HOME = [[(110, 58),  (61, 107),  (152, 107), (110, 152)],
-        [(466, 58),  (418, 107), (509, 107), (466, 153)],
-        [(466, 415), (418, 464), (509, 464), (466, 510)],
-        [(110, 415), (61, 464),  (152, 464), (110, 510)]]
+HOME = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],   # red
+        [[68, 67],   [145, 67],  [68, 144],  [145, 144]],   # green
+        [[440, 67],  [518, 67],  [440, 144], [518, 144]],   # yellow
+        [[440, 437], [518, 437], [440, 514], [518, 514]]]   # blue
 
-SAFE = [(50, 240), (328, 50), (520, 328), (240, 520),
+
+SAFE = [(240, 520), (50, 240), (328, 50), (520, 328),   # entry: Red, Green, Yellow, Blue
         (88, 328), (240, 88), (482, 240), (328, 482)]
 
-DicePosition = [(175, 173), (531, 173), (531, 375), (173, 375)]
+DicePosition = (259, 259)
 
-position = [[[110, 58],  [61, 107],  [152, 107], [110, 152]],
-            [[466, 58],  [418, 107], [509, 107], [466, 153]],
-            [[466, 415], [418, 464], [509, 464], [466, 510]],
-            [[110, 415], [61, 464],  [152, 464], [110, 510]]]
+position = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],   # red
+            [[68, 67],   [145, 67],  [68, 144],  [145, 144]],   # green
+            [[440, 67],  [518, 67],  [440, 144], [518, 144]],   # yellow
+            [[440, 437], [518, 437], [440, 514], [518, 514]]]   # blue
 
 jump = {(202, 240): (240, 202),
         (328, 202): (368, 240),
@@ -86,8 +87,19 @@ winner_path = [
 # ─────────────────────────────────────────────
 #  PATH LOOKUP
 # ─────────────────────────────────────────────
-
 RED_PATH = [
+    (245,525),(245,487),(245,449),(245,411),(245,373),(207,373),(207,333),
+    (169,333),(131,333),(93,333),(55,333),(17,333),(17,289),(17,245),
+    (55,245),(93,245),(131,245),(169,245),(207,245),(207,207),(245,207),
+    (245,169),(245,131),(245,93),(245,55),(245,17),(289,17),(333,17),
+    (333,55),(333,93),(333,131),(333,169),(333,207),(373,207),(373,245),
+    (411,245),(449,245),(487,245),(525,245),(563,245),(563,289),(563,333),
+    (525,333),(487,333),(449,333),(411,333),(373,333),(373,373),(333,373),
+    (333,411),(333,449),(333,487),(333,525),(333,563),(289,563),
+    (289,525),(289,487),(289,449),(289,411),(289,373),(289,335)
+]
+
+GREEN_PATH = [
     (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
     (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),(328,12),
     (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
@@ -99,7 +111,7 @@ RED_PATH = [
     (50,284),(88,284),(126,284),(164,284),(202,284),(240,284)
 ]
 
-GREEN_PATH = [
+YELLOW_PATH = [
     (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
     (406,240),(444,240),(482,240),(520,240),(558,240),(558,284),(558,328),
     (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
@@ -107,11 +119,11 @@ GREEN_PATH = [
     (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
     (164,328),(126,328),(88,328),(50,328),(12,328),(12,284),(12,240),
     (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
-    (240,164),(240,126),(240,88),(240,50),(240,12),
+    (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),
     (284,12),(284,50),(284,88),(284,126),(284,164),(284,202),(284,240)
 ]
 
-YELLOW_PATH = [
+BLUE_PATH = [
     (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
     (328,406),(328,444),(328,482),(328,520),(328,558),(284,558),(240,558),
     (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
@@ -119,25 +131,12 @@ YELLOW_PATH = [
     (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
     (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),(328,12),
     (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
-    (406,240),(444,240),(482,240),(520,240),(558,240),(558,284),
-    (520,284),(482,284),(444,284),(406,284),(368,284),(330,284)
+    (558,284),(520,284),(482,284),(444,284),(406,284),(368,284),(330,284)
 ]
 
-BLUE_PATH = [
-    (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
-    (164,328),(126,328),(88,328),(50,328),(12,328),(12,284),(12,240),
-    (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
-    (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),(328,12),
-    (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
-    (406,240),(444,240),(482,240),(520,240),(558,240),(558,284),(558,328),
-    (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
-    (328,406),(328,444),(328,482),(328,520),(328,558),(284,558),
-    (284,520),(284,482),(284,444),(284,406),(284,368),(284,330)
-]
 
 PATH = [RED_PATH, GREEN_PATH, YELLOW_PATH, BLUE_PATH]
-
-PATH_LOOKUP = []
+PATH_LOOKUP=[]
 for p in range(4):
     lookup = {}
     for idx, coord in enumerate(PATH[p]):
@@ -149,9 +148,9 @@ PATH_LENGTH = 60
 
 def position_to_step(player, token_index):
     pos = tuple(position[player][token_index])
-    if list(pos) in HOME[player]:
+    if position[player][token_index] in HOME[player]:
         return 0
-    if list(pos) == WINNER[player]:
+    if position[player][token_index] == WINNER[player]:
         return PATH_LENGTH
     return PATH_LOOKUP[player].get(pos, 0)
 
@@ -159,35 +158,40 @@ def position_to_step(player, token_index):
 # ─────────────────────────────────────────────
 #  CLAUDE API COMMENTARY
 # ─────────────────────────────────────────────
-
-ANTHROPIC_API_KEY = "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"
+GEMINI_API_KEY = "AIzaSyA2qoTCron9B6eW3SNZ5YpQI2znJIjoCxw"
 commentary_text   = ""
+last_commentary_time = 0
 commentary_lock   = threading.Lock()
 
 
 def call_claude_api(prompt):
-    url     = "https://api.anthropic.com/v1/messages"
-    headers = {
-        "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01"
-    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    headers = {"Content-Type": "application/json"}
     body = json.dumps({
-        "model": "claude-haiku-4-5-20251001",
-        "max_tokens": 60,
-        "messages": [{"role": "user", "content": prompt}]
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": 60}
     }).encode("utf-8")
-
     try:
-        req  = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            return data["content"][0]["text"].strip()
-    except Exception:
+            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            print(f"[COMMENTARY] {text}")
+            return text
+    except Exception as e:
+        print(f"Gemini API Error: {e}")
         return ""
 
 
 def trigger_commentary(event_type, player, extra=""):
+    global last_commentary_time
+    
+    # Only call API if 5 seconds have passed
+    now = time.time()
+    if now - last_commentary_time < 5:
+        return
+    last_commentary_time = now
+    
     color_name = COLOR_NAMES[player]
     prompts = {
         "kill":   f"In a Ludo game, {color_name} just captured an opponent's token! Give one short, exciting commentary sentence (max 12 words).",
@@ -202,6 +206,7 @@ def trigger_commentary(event_type, player, extra=""):
     def worker():
         global commentary_text
         text = call_claude_api(prompt)
+        print(f"[COMMENTARY] '{text}'")
         if text:
             with commentary_lock:
                 commentary_text = text
@@ -225,52 +230,51 @@ def draw_commentary():
                 line = w
         if line:
             lines.append(line)
-        y_start = 615
+
+        # Draw a dark background strip so text is readable
+        bar_height = len(lines[:3]) * 14 + 6
+        y_start = 635
+        pygame.draw.rect(screen, (20, 20, 20), (0, 625, 680, 75))
         for i, ln in enumerate(lines[:3]):
-            surf = SMALL_FONT.render(ln, True, (255, 255, 255))
+            surf = SMALL_FONT.render(ln, True, (255, 255, 0))   # yellow = readable
             screen.blit(surf, (10, y_start + i * 14))
-
-
 # ─────────────────────────────────────────────
-#  UTILITY-BASED AGENT  (integrated from lab)
+#  UTILITY-BASED AGENT
 # ─────────────────────────────────────────────
+TURN_COLORS_RGB = [(220,50,50),(50,200,50),(220,200,50),(50,130,220)]
+TURN_CORNERS = [
+    (25, 570),   # Red   – bottom-left home
+    (25,  30),   # Green – top-left home
+    (575,  30),   # Yellow– top-right home
+    (575, 570),   # Blue  – bottom-right home
+]
+
+def draw_turn_indicator():
+    cx, cy = TURN_CORNERS[currentPlayer]
+    pygame.draw.circle(screen, (255, 255, 255), (cx, cy), 8)
+    pygame.draw.circle(screen, TURN_COLORS_RGB[currentPlayer], (cx, cy), 8, 2)
 
 class UtilityBasedAgent:
-    """
-    Model-Based Reflex / Utility-Based Agent (from lab).
-    Scores every candidate token move using a utility dictionary
-    and selects the action with maximum utility.
-
-    On a dice roll of 6 it enforces an explicit priority order:
-      1. Kill an opponent token
-      2. Open a new piece from home
-      3. Highest utility score (greedy best-first)
-    """
-
     def __init__(self):
-        # Utility dictionary — maps game-state labels to numeric values
         self.utility = {
-            'kill':        50,    # capturing an opponent token
-            'winner_path': 30,    # token already in the winner corridor
-            'safe_spot':   15,    # landing on a safe square
-            'open_home':   20,    # bringing a new token onto the board
-            'forward':      3,    # general progress (multiplied by step number)
-            'threatened':  -10,   # moving a vulnerable token (small nudge)
-            'stuck':      -100,   # no board change at all
+            'kill':        50,
+            'winner_path': 30,
+            'safe_spot':   15,
+            'open_home':   20,
+            'forward':      3,
+            'threatened':  -10,
+            'stuck':      -100,
         }
 
     def calculate_utility(self, percept):
-        """Return the utility value for a named game-state label."""
         return self.utility.get(percept, 0)
 
     def _score_token(self, player, t, dice_value):
-        """Compute the total utility score for moving token t for player."""
         pos      = tuple(position[player][t])
         step     = PATH_LOOKUP[player].get(pos, 0)
         score    = 0
         sim_step = step + dice_value
 
-        # --- kill opportunity ---
         if 1 <= sim_step <= len(PATH[player]):
             sim_pos = PATH[player][sim_step - 1]
             if sim_pos not in SAFE:
@@ -278,26 +282,21 @@ class UtilityBasedAgent:
                     if opp == player:
                         continue
                     for tok in position[opp]:
-                        if tuple(tok) == sim_pos and list(tok) not in HOME[opp]:
+                        if tuple(tok) == sim_pos and tok not in HOME[opp]:
                             score += self.calculate_utility('kill')
 
-        # --- safe spot landing ---
         if 1 <= sim_step <= len(PATH[player]):
             if PATH[player][sim_step - 1] in SAFE:
                 score += self.calculate_utility('safe_spot')
 
-        # --- token already on winner path ---
-        if list(pos) in winner_path[player]:
+        if position[player][t] in winner_path[player]:
             score += self.calculate_utility('winner_path') + step
 
-        # --- open from home on 6 ---
-        if pos in HOME[player] and dice_value == 6:
+        if position[player][t] in HOME[player] and dice_value == 6:
             score += self.calculate_utility('open_home')
 
-        # --- general forward progress ---
         score += step * self.calculate_utility('forward')
 
-        # --- threatened token (not on safe, opponent nearby) ---
         for opp in range(4):
             if opp == player:
                 continue
@@ -310,16 +309,11 @@ class UtilityBasedAgent:
         return score
 
     def select_action(self, player, dice_value):
-        """
-        Build candidate list, apply priority rules on 6,
-        then return the token index with maximum utility.
-        """
         candidates = []
         for t in range(len(position[player])):
-            pos = tuple(position[player][t])
-            if list(pos) == WINNER[player]:
+            if position[player][t] == WINNER[player]:
                 continue
-            if pos in HOME[player] and dice_value != 6:
+            if position[player][t] in HOME[player] and dice_value != 6:
                 continue
             if not is_possible(player, t):
                 continue
@@ -328,10 +322,7 @@ class UtilityBasedAgent:
         if not candidates:
             return None
 
-        # ── On a 6: hard priority order ──
         if dice_value == 6:
-
-            # Priority 1: kill an opponent
             for t in candidates:
                 pos      = tuple(position[player][t])
                 step     = PATH_LOOKUP[player].get(pos, 0)
@@ -343,23 +334,19 @@ class UtilityBasedAgent:
                             if opp == player:
                                 continue
                             for tok in position[opp]:
-                                if tuple(tok) == sim_pos and list(tok) not in HOME[opp]:
-                                    return t   # kill — take it immediately
+                                if tuple(tok) == sim_pos and tok not in HOME[opp]:
+                                    return t
 
-            # Priority 2: open a new piece from home
             for t in candidates:
-                if tuple(position[player][t]) in HOME[player]:
+                if position[player][t] in HOME[player]:
                     return t
 
-        # Default: maximum utility score (greedy best-first)
         return max(candidates, key=lambda t: self._score_token(player, t, dice_value))
 
     def act(self, player, dice_value):
-        """Public interface — returns the token index to move."""
         return self.select_action(player, dice_value)
 
 
-# Single shared agent used by all AI players
 utility_agent = UtilityBasedAgent()
 
 
@@ -417,10 +404,11 @@ def preprocess_state(state):
     steps = []
     for p in range(4):
         for t in range(4):
-            pos = tuple(state['positions'][p][t])
-            if list(pos) in HOME[p]:
+            pos     = tuple(state['positions'][p][t])
+            pos_list = state['positions'][p][t]
+            if pos_list in HOME[p]:
                 step = 0
-            elif list(pos) == WINNER[p]:
+            elif pos_list == WINNER[p]:
                 step = PATH_LENGTH
             else:
                 step = PATH_LOOKUP[p].get(pos, 0)
@@ -443,10 +431,10 @@ def choose_action(state, q_network, eps=0.1):
 # ─────────────────────────────────────────────
 
 def all_in_winner_rank(player):
-    return all(pos in WINNER[player] for pos in position[player])
+    return all(pos == WINNER[player] for pos in position[player])
 
 def token_reached_winner_rank(player, token_index):
-    return position[player][token_index] in WINNER[player]
+    return position[player][token_index] == WINNER[player]
 
 def token_on_winner_path(player, token_index):
     return position[player][token_index] in winner_path[player]
@@ -455,7 +443,7 @@ def token_reached_safe_spot(player, token_index):
     return tuple(position[player][token_index]) in SAFE
 
 def token_left_home(player, token_index):
-    return tuple(position[player][token_index]) not in HOME[player]
+    return position[player][token_index] not in HOME[player]
 
 def token_moved_forward(old_state, new_state, player, token_index):
     old_pos  = tuple(old_state['positions'][player][token_index])
@@ -498,8 +486,8 @@ def show_token(x, y):
     for i in range(len(position)):
         for j in position[i]:
             screen.blit(color[i], j)
-    screen.blit(DICE[number - 1], DicePosition[currentPlayer])
-    if position[x][y] in WINNER:
+    screen.blit(DICE[number - 1], DicePosition)
+    if position[x][y] == WINNER[x]:
         winnerSound.play()
     else:
         tokenSound.play()
@@ -507,6 +495,7 @@ def show_token(x, y):
         rank = FONT.render(f'Position :{i+1}.', True, (0, 0, 0))
         screen.blit(rank, (600, 85 + (40 * i)))
         screen.blit(color[winnerRank[i]], (620, 75 + (40 * i)))
+    draw_turn_indicator()  
     draw_commentary()
     pygame.display.update()
     time.sleep(0.2)
@@ -518,11 +507,12 @@ def show_all():
     for i in range(len(position)):
         for j in position[i]:
             screen.blit(color[i], j)
-    screen.blit(DICE[number - 1], DicePosition[currentPlayer])
+    screen.blit(DICE[number - 1], DicePosition)
     for i in range(len(winnerRank)):
         rank = FONT.render(f'{i+1}.', True, (0, 0, 0))
         screen.blit(rank, (600, 85 + (40 * i)))
         screen.blit(color[winnerRank[i]], (620, 75 + (40 * i)))
+    draw_turn_indicator()  
     draw_commentary()
 
 
@@ -533,21 +523,21 @@ def show_all():
 def is_possible(x, y):
     if position[x][y] in WINNER:
         return False
-    # Red: winner path runs left->right along y=284
-    if (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 0) \
-            and (position[x][y][0] + 38 * number > WINNER[x][0]):
+    # Red: winner path UP along x=284 (y decreasing toward 330)
+    if (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 0) \
+            and (position[x][y][1] - 38 * number < WINNER[0][1]):
         return False
-    # Green: winner path runs top->bottom along x=284
-    elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 1) \
-            and (position[x][y][1] + 38 * number > WINNER[x][1]):
+    # Green: winner path RIGHT along y=284 (x increasing toward 240)
+    elif (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 1) \
+            and (position[x][y][0] + 38 * number > WINNER[1][0]):
         return False
-    # Yellow: winner path runs right->left along y=284
-    elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 2) \
-            and (position[x][y][0] - 38 * number < WINNER[x][0]):
+    # Yellow: winner path DOWN along x=284 (y increasing toward 240)
+    elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 2) \
+            and (position[x][y][1] + 38 * number > WINNER[2][1]):
         return False
-    # Blue: winner path runs bottom->top along x=284
-    elif (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 3) \
-            and (position[x][y][1] - 38 * number < WINNER[x][1]):
+    # Blue: winner path LEFT along y=284 (x decreasing toward 330)
+    elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 3) \
+            and (position[x][y][0] - 38 * number < WINNER[3][0]):
         return False
     return True
 
@@ -556,40 +546,37 @@ def move_token(x, y):
     global currentPlayer, diceRolled, playerKilled
     playerKilled = False
 
-    if tuple(position[x][y]) in HOME[currentPlayer] and number == 6:
+    # ── Open from home on 6 ──
+    if position[x][y] in HOME[currentPlayer] and number == 6:
         position[x][y] = list(SAFE[currentPlayer])
         tokenSound.play()
         diceRolled = False
 
-    elif tuple(position[x][y]) not in HOME[currentPlayer]:
+    elif position[x][y] not in HOME[currentPlayer]:
         diceRolled = False
         if not number == 6:
             currentPlayer = (currentPlayer + 1) % 4
 
         for i in range(number):
             # Red: winner path moves right along y=284
-            if (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 0) \
-                    and (position[x][y][0] + 38 <= WINNER[x][0]):
-                position[x][y][0] += 38
-                show_token(x, y)
-
-            # Green: winner path moves down along x=284
-            elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 1) \
-                    and (position[x][y][1] + 38 <= WINNER[x][1]):
-                position[x][y][1] += 38
-                show_token(x, y)
-
-            # Yellow: winner path moves LEFT along y=284
-            elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 2) \
-                    and (position[x][y][0] - 38 >= WINNER[x][0]):
-                position[x][y][0] -= 38
-                show_token(x, y)
-
-            # Blue: winner path moves up along x=284
-            elif (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 3) \
-                    and (position[x][y][1] - 38 >= WINNER[x][1]):
+            if (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 0) \
+                    and (position[x][y][1] - 38 >= WINNER[0][1]):
                 position[x][y][1] -= 38
-                show_token(x, y)
+
+            # Green: RIGHT along y=284
+            elif (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 1) \
+                    and (position[x][y][0] + 38 <= WINNER[1][0]):
+                position[x][y][0] += 38
+
+            # Yellow: DOWN along x=284
+            elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 2) \
+                    and (position[x][y][1] + 38 <= WINNER[2][1]):
+                position[x][y][1] += 38
+
+            # Blue: LEFT along y=284
+            elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 3) \
+                    and (position[x][y][0] - 38 >= WINNER[3][0]):
+                position[x][y][0] -= 38
 
             else:
                 if (position[x][y][1] == 240 and position[x][y][0] < 202) \
@@ -634,7 +621,7 @@ def check_winner():
     global currentPlayer
     if currentPlayer not in winnerRank:
         for i in position[currentPlayer]:
-            if i not in WINNER:
+            if i != WINNER[currentPlayer]:
                 return
         winnerRank.append(currentPlayer)
         trigger_commentary("winner", currentPlayer)
@@ -652,45 +639,64 @@ def re_initialize():
     winnerRank    = []
     commentary_text = ""
 
-    HOME = [[(110, 58),  (61, 107),  (152, 107), (110, 152)],
-            [(466, 58),  (418, 107), (509, 107), (466, 153)],
-            [(466, 415), (418, 464), (509, 464), (466, 510)],
-            [(110, 415), (61, 464),  (152, 464), (110, 510)]]
+    HOME = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],
+            [[68, 67],   [145, 67],  [68, 144],  [145, 144]],
+            [[440, 67],  [518, 67],  [440, 144], [518, 144]],
+            [[440, 437], [518, 437], [440, 514], [518, 514]]]
     SAFE = [(50, 240), (328, 50), (520, 328), (240, 520),
             (88, 328), (240, 88), (482, 240), (328, 482)]
-    DicePosition = [(175, 173), (531, 173), (531, 375), (173, 375)]
-    position = [[[110, 58],  [61, 107],  [152, 107], [110, 152]],
-                [[466, 58],  [418, 107], [509, 107], [466, 153]],
-                [[466, 415], [418, 464], [509, 464], [466, 510]],
-                [[110, 415], [61, 464],  [152, 464], [110, 510]]]
+    DicePosition = (259, 259)
+    position = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],
+                [[68, 67],   [145, 67],  [68, 144],  [145, 144]],
+                [[440, 67],  [518, 67],  [440, 144], [518, 144]],
+                [[440, 437], [518, 437], [440, 514], [518, 514]]]
     jump   = {(202, 240): (240, 202), (328, 202): (368, 240),
               (368, 328): (328, 368), (240, 368): (202, 328)}
-    WINNER = [[240, 284], [284, 240], [330, 284], [284, 330]]
+    WINNER = [[284, 330], [240, 284], [284, 240], [330, 284]]
 
 
 old_winner_rank = []
 
 # ─────────────────────────────────────────────
-#  INPUT
+#  GAME MODE SELECTION SCREEN
 # ─────────────────────────────────────────────
 
-while True:
-    try:
-        game_type = int(input(
-            "Enter gameplay type:\n"
-            "  1 = all AI\n"
-            "  2 = 1 human + 3 AI\n"
-            "  3 = 2 human + 2 AI\n"
-            "  4 = 3 human + 1 AI\n"
-            "Choice: "
-        ))
-        if game_type in [1, 2, 3, 4]:
-            break
-        print("Please enter 1, 2, 3 or 4.")
-    except ValueError:
-        print("Invalid input. Please enter a number.")
+game_type = None
+options = ["1 - All AI", "2 - 1 Human + 3 AI", "3 - 2 Human + 2 AI", "4 - 3 Human + 1 AI"]
 
-pygame.freetype.get_default_font()
+while game_type is None:
+    screen.fill((30, 30, 30))
+    screen.blit(board, (0, 0))
+    overlay = pygame.Surface((680, 700), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 180))
+    screen.blit(overlay, (0, 0))
+
+    title = FONT.render("Select Game Mode", True, (255, 255, 255))
+    screen.blit(title, (340 - title.get_width() // 2, 200))
+
+    button_rects = []
+    for i, label in enumerate(options):
+        rect = pygame.Rect(190, 260 + i * 65, 300, 48)
+        button_rects.append(rect)
+        pygame.draw.rect(screen, (70, 130, 180), rect, border_radius=8)
+        pygame.draw.rect(screen, (255, 255, 255), rect, 2, border_radius=8)
+        txt = FONT.render(label, True, (255, 255, 255))
+        screen.blit(txt, (rect.centerx - txt.get_width() // 2,
+                          rect.centery - txt.get_height() // 2))
+
+    pygame.display.update()
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            exit()
+        if event.type == pygame.KEYUP and event.key == K_ESCAPE:
+            pygame.quit()
+            exit()
+        if event.type == pygame.MOUSEBUTTONUP:
+            for i, rect in enumerate(button_rects):
+                if rect.collidepoint(pygame.mouse.get_pos()):
+                    game_type = i + 1
 
 # ─────────────────────────────────────────────
 #  MAIN LOOP
@@ -719,7 +725,7 @@ while running:
             if not human_turn:
                 pass
             else:
-                dx, dy = DicePosition[currentPlayer]
+                dx, dy = DicePosition
                 if not diceRolled and dy <= coordinate[1] <= dy + 49 and dx <= coordinate[0] <= dx + 49:
                     number = random.randint(1, 6)
                     diceSound.play()
@@ -727,7 +733,7 @@ while running:
                         trigger_commentary("six", currentPlayer)
                     flag = True
                     for i in range(len(position[currentPlayer])):
-                        if tuple(position[currentPlayer][i]) not in HOME[currentPlayer] \
+                        if position[currentPlayer][i] not in HOME[currentPlayer] \
                                 and is_possible(currentPlayer, i):
                             flag = False
                     if (flag and number == 6) or not flag:
@@ -760,9 +766,9 @@ while running:
 
             flag = True
             for i in range(len(position[currentPlayer])):
-                if tuple(position[currentPlayer][i]) not in HOME[currentPlayer] \
+                if position[currentPlayer][i] not in HOME[currentPlayer] \
                 and is_possible(currentPlayer, i) \
-                and tuple(position[currentPlayer][i]) not in WINNER:
+                and position[currentPlayer][i] != WINNER[currentPlayer]:
                     flag = False
 
             if not flag:
@@ -793,28 +799,28 @@ while running:
             else:
                 action = choose_action(old_state_processed, q_network, eps=epsilon)
 
-            # Validate — retrain DQN if invalid, with freeze-guard
+            # Validate — retrain DQN if invalid
             max_retries = 50
             retry_count = 0
             while (
-                (tuple(position[currentPlayer][action]) in HOME[currentPlayer] and number != 6)
+                (position[currentPlayer][action] in HOME[currentPlayer] and number != 6)
                 or not is_possible(currentPlayer, action)
-                or position[currentPlayer][action] in WINNER
-                or (list(position[currentPlayer][action]) in winner_path[currentPlayer]
+                or position[currentPlayer][action] == WINNER[currentPlayer]
+                or (position[currentPlayer][action] in winner_path[currentPlayer]
                     and number == 6
-                    and tuple(position[currentPlayer][action]) not in HOME[currentPlayer])
+                    and position[currentPlayer][action] not in HOME[currentPlayer])
             ):
                 retry_count += 1
                 if retry_count >= max_retries:
                     found = False
                     for t in range(4):
-                        if tuple(position[currentPlayer][t]) in HOME[currentPlayer] and number == 6:
+                        if position[currentPlayer][t] in HOME[currentPlayer] and number == 6:
                             action = t
                             found = True
                             break
-                        if tuple(position[currentPlayer][t]) not in HOME[currentPlayer] \
+                        if position[currentPlayer][t] not in HOME[currentPlayer] \
                                 and is_possible(currentPlayer, t) \
-                                and position[currentPlayer][t] not in WINNER:
+                                and position[currentPlayer][t] != WINNER[currentPlayer]:
                             action = t
                             found = True
                             break
