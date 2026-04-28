@@ -18,16 +18,16 @@ screen = pygame.display.set_mode((680, 700), SCALED)
 
 board  = pygame.image.load('Board.jpg')
 star   = pygame.image.load('star.png')
-one    = pygame.image.load('1.jpg')
-two    = pygame.image.load('2.jpg')
-three  = pygame.image.load('3.jpg')
-four   = pygame.image.load('4.jpg')
-five   = pygame.image.load('5.jpg')
-six    = pygame.image.load('6.jpg')
+one    = pygame.image.load('one.png')
+two    = pygame.image.load('two.png')
+three  = pygame.image.load('three.png')
+four   = pygame.image.load('four.png')
+five   = pygame.image.load('five.png')
+six    = pygame.image.load('six.png')
 
-red    = pygame.image.load('red.jpg')
-blue   = pygame.image.load('blue.jpg')
-green  = pygame.image.load('green.jpg')
+red    = pygame.image.load('red.png')
+blue   = pygame.image.load('blue.png')
+green  = pygame.image.load('green.png')
 yellow = pygame.image.load('yellow.png')
 
 DICE  = [one, two, three, four, five, six]
@@ -50,100 +50,118 @@ font       = pygame.font.Font('freesansbold.ttf', 11)
 FONT       = pygame.font.Font('freesansbold.ttf', 16)
 SMALL_FONT = pygame.font.Font('freesansbold.ttf', 10)
 
-# ─────────────────────────────────────────────
-#  BOARD DATA
-# ─────────────────────────────────────────────
 
-HOME = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],   # red
-        [[68, 67],   [145, 67],  [68, 144],  [145, 144]],   # green
-        [[440, 67],  [518, 67],  [440, 144], [518, 144]],   # yellow
-        [[440, 437], [518, 437], [440, 514], [518, 514]]]   # blue
+HOME= [[[63,423],[140,423],[63,500],[140,500]],#red
+            [[63,63],[140, 63],[63,140],[140,140]],#green
+            [[423,63],[500, 63],[423,140],[500,140]],#yellow
+            [[423,423],[500,423],[423,500],[500,500]]]
 
 
-SAFE = [(240, 520), (50, 240), (328, 50), (520, 328),   # entry: Red, Green, Yellow, Blue
-        (88, 328), (240, 88), (482, 240), (328, 482)]
+DicePosition = (280,280)   # col7,row7 — dead centre of board
 
-DicePosition = (259, 259)
+position= [[[63,423],[140,423],[63,500],[140,500]],#red
+            [[63,63],[140, 63],[63,140],[140,140]],#green
+            [[423,63],[500, 63],[423,140],[500,140]],#yellow
+            [[423,423],[500,423],[423,500],[500,500]]]
 
-position = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],   # red
-            [[68, 67],   [145, 67],  [68, 144],  [145, 144]],   # green
-            [[440, 67],  [518, 67],  [440, 144], [518, 144]],   # yellow
-            [[440, 437], [518, 437], [440, 514], [518, 514]]]   # blue
 
-jump = {(202, 240): (240, 202),
-        (328, 202): (368, 240),
-        (368, 328): (328, 368),
-        (240, 368): (202, 328)}
+SAFE = [(240,520),(40,240),(320,40),(520,320),   # entry: Red, Green, Yellow, Blue
+        (80,320),(240,80),(480,240),(320,480)]    # safe squares
 
-WINNER = [[240, 284], [284, 240], [330, 284], [284, 330]]
+jump = {(200,240):(240,200),
+        (320,200):(360,240),
+        (360,320):(320,360),
+        (240,360):(200,320)}
+
+WINNER = [[280,320],[240,280],[280,240],[320,280]]
 
 winner_path = [
-    [(12,284),(50,284),(88,284),(126,284),(164,284),(202,284),(240,284)],
-    [(284,12),(284,50),(284,88),(284,126),(284,164),(284,202),(284,240)],
-    [(558,284),(520,284),(482,284),(444,284),(406,284),(368,284),(330,284)],
-    [(284,558),(284,520),(284,482),(284,444),(284,406),(284,368),(284,330)]
+    [(280,560),(280,520),(280,480),(280,440),(280,400),(280,360),(280,320)],  # Red ↑
+    [(0,280),(40,280),(80,280),(120,280),(160,280),(200,280),(240,280)],      # Green →
+    [(280,0),(280,40),(280,80),(280,120),(280,160),(280,200),(280,240)],      # Yellow ↓
+    [(560,280),(520,280),(480,280),(440,280),(400,280),(360,280),(320,280)],  # Blue ←
 ]
 
-# ─────────────────────────────────────────────
-#  PATH LOOKUP
-# ─────────────────────────────────────────────
+# ── Paths (step 1 = entry safe square, step 54 = last before winner corridor) ──
+
 RED_PATH = [
-    (245,525),(245,487),(245,449),(245,411),(245,373),(207,373),(207,333),
-    (169,333),(131,333),(93,333),(55,333),(17,333),(17,289),(17,245),
-    (55,245),(93,245),(131,245),(169,245),(207,245),(207,207),(245,207),
-    (245,169),(245,131),(245,93),(245,55),(245,17),(289,17),(333,17),
-    (333,55),(333,93),(333,131),(333,169),(333,207),(373,207),(373,245),
-    (411,245),(449,245),(487,245),(525,245),(563,245),(563,289),(563,333),
-    (525,333),(487,333),(449,333),(411,333),(373,333),(373,373),(333,373),
-    (333,411),(333,449),(333,487),(333,525),(333,563),(289,563),
-    (289,525),(289,487),(289,449),(289,411),(289,373),(289,335)
+    # entry → go up left side
+    (240,520),(240,480),(240,440),(240,400),(240,360),(200,320),(200,320),
+    (160,320),(120,320),(80,320),(40,320),(0,320),(0,280),(0,240),
+    # top-left corner → go right along top
+    (40,240),(80,240),(120,240),(160,240),(200,240),(240,200),(240,200),
+    (240,160),(240,120),(240,80),(240,40),(240,0),(280,0),(320,0),
+    # top-right corner → go down right side
+    (320,40),(320,80),(320,120),(320,160),(320,200),(360,240),(360,240),
+    (400,240),(440,240),(480,240),(520,240),(560,240),(560,280),(560,320),
+    # bottom-right corner → go left along bottom
+    (520,320),(480,320),(440,320),(400,320),(360,320),(320,360),(320,360),
+    (320,400),(320,440),(320,480),(320,520),(320,560),(280,560),
+    # winner corridor (steps 56–61) going UP
+    (280,520),(280,480),(280,440),(280,400),(280,360),(280,320)
 ]
 
 GREEN_PATH = [
-    (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
-    (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),(328,12),
-    (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
-    (406,240),(444,240),(482,240),(520,240),(558,240),(558,284),(558,328),
-    (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
-    (328,406),(328,444),(328,482),(328,520),(328,558),(284,558),(240,558),
-    (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
-    (164,328),(126,328),(88,328),(50,328),(12,328),(12,284),
-    (50,284),(88,284),(126,284),(164,284),(202,284),(240,284)
+    # entry → go right along top
+    (40,240),(80,240),(120,240),(160,240),(200,240),(240,200),(240,200),
+    (240,160),(240,120),(240,80),(240,40),(240,0),(280,0),(320,0),
+    # top-right corner → down right side
+    (320,40),(320,80),(320,120),(320,160),(320,200),(360,240),(360,240),
+    (400,240),(440,240),(480,240),(520,240),(560,240),(560,280),(560,320),
+    # bottom-right → left along bottom
+    (520,320),(480,320),(440,320),(400,320),(360,320),(320,360),(320,360),
+    (320,400),(320,440),(320,480),(320,520),(320,560),(280,560),(240,560),
+    # bottom-left → up left side
+    (240,520),(240,480),(240,440),(240,400),(240,360),(200,320),(200,320),
+    (160,320),(120,320),(80,320),(40,320),(0,320),(0,280),
+    # winner corridor (steps 56–62) going RIGHT
+    (40,280),(80,280),(120,280),(160,280),(200,280),(240,280)
 ]
 
 YELLOW_PATH = [
-    (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
-    (406,240),(444,240),(482,240),(520,240),(558,240),(558,284),(558,328),
-    (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
-    (328,406),(328,444),(328,482),(328,520),(328,558),(284,558),(240,558),
-    (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
-    (164,328),(126,328),(88,328),(50,328),(12,328),(12,284),(12,240),
-    (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
-    (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),
-    (284,12),(284,50),(284,88),(284,126),(284,164),(284,202),(284,240)
+    # entry → go down right side
+    (320,40),(320,80),(320,120),(320,160),(320,200),(360,240),(360,240),
+    (400,240),(440,240),(480,240),(520,240),(560,240),(560,280),(560,320),
+    # bottom-right → left along bottom
+    (520,320),(480,320),(440,320),(400,320),(360,320),(320,360),(320,360),
+    (320,400),(320,440),(320,480),(320,520),(320,560),(280,560),(240,560),
+    # bottom-left → up left side
+    (240,520),(240,480),(240,440),(240,400),(240,360),(200,320),(200,320),
+    (160,320),(120,320),(80,320),(40,320),(0,320),(0,280),(0,240),
+    # top-left → right along top
+    (40,240),(80,240),(120,240),(160,240),(200,240),(240,200),(240,200),
+    (240,160),(240,120),(240,80),(240,40),(240,0),(280,0),
+    # winner corridor (steps 56–62) going DOWN
+    (280,40),(280,80),(280,120),(280,160),(280,200),(280,240)
 ]
 
 BLUE_PATH = [
-    (520,328),(482,328),(444,328),(406,328),(368,328),(368,368),(328,368),
-    (328,406),(328,444),(328,482),(328,520),(328,558),(284,558),(240,558),
-    (240,520),(240,482),(240,444),(240,406),(240,368),(202,368),(202,328),
-    (164,328),(126,328),(88,328),(50,328),(12,328),(12,284),(12,240),
-    (50,240),(88,240),(126,240),(164,240),(202,240),(202,202),(240,202),
-    (240,164),(240,126),(240,88),(240,50),(240,12),(284,12),(328,12),
-    (328,50),(328,88),(328,126),(328,164),(328,202),(368,202),(368,240),
-    (558,284),(520,284),(482,284),(444,284),(406,284),(368,284),(330,284)
+    # entry → left along bottom
+    (520,320),(480,320),(440,320),(400,320),(360,320),(320,360),(320,360),
+    (320,400),(320,440),(320,480),(320,520),(320,560),(280,560),(240,560),
+    # bottom-left → up left side
+    (240,520),(240,480),(240,440),(240,400),(240,360),(200,320),(200,320),
+    (160,320),(120,320),(80,320),(40,320),(0,320),(0,280),(0,240),
+    # top-left → right along top
+    (40,240),(80,240),(120,240),(160,240),(200,240),(240,200),(240,200),
+    (240,160),(240,120),(240,80),(240,40),(240,0),(280,0),(320,0),
+    # top-right → down right side
+    (320,40),(320,80),(320,120),(320,160),(320,200),(360,240),(360,240),
+    (400,240),(440,240),(480,240),(520,240),(560,240),(560,280),
+    # winner corridor (steps 56–62) going LEFT
+    (520,280),(480,280),(440,280),(400,280),(360,280),(320,280)
 ]
 
-
 PATH = [RED_PATH, GREEN_PATH, YELLOW_PATH, BLUE_PATH]
-PATH_LOOKUP=[]
+
+PATH_LOOKUP = []
 for p in range(4):
     lookup = {}
     for idx, coord in enumerate(PATH[p]):
         lookup[coord] = idx + 1
     PATH_LOOKUP.append(lookup)
 
-PATH_LENGTH = 60
+PATH_LENGTH = 61
 
 
 def position_to_step(player, token_index):
@@ -156,12 +174,12 @@ def position_to_step(player, token_index):
 
 
 # ─────────────────────────────────────────────
-#  CLAUDE API COMMENTARY
+#  GEMINI API COMMENTARY
 # ─────────────────────────────────────────────
 GEMINI_API_KEY = "AIzaSyA2qoTCron9B6eW3SNZ5YpQI2znJIjoCxw"
-commentary_text   = ""
+commentary_text      = ""
 last_commentary_time = 0
-commentary_lock   = threading.Lock()
+commentary_lock      = threading.Lock()
 
 
 def call_claude_api(prompt):
@@ -185,13 +203,11 @@ def call_claude_api(prompt):
 
 def trigger_commentary(event_type, player, extra=""):
     global last_commentary_time
-    
-    # Only call API if 5 seconds have passed
     now = time.time()
     if now - last_commentary_time < 5:
         return
     last_commentary_time = now
-    
+
     color_name = COLOR_NAMES[player]
     prompts = {
         "kill":   f"In a Ludo game, {color_name} just captured an opponent's token! Give one short, exciting commentary sentence (max 12 words).",
@@ -219,9 +235,9 @@ def draw_commentary():
     with commentary_lock:
         text = commentary_text
     if text:
-        words  = text.split()
-        lines  = []
-        line   = ""
+        words = text.split()
+        lines = []
+        line  = ""
         for w in words:
             if len(line) + len(w) + 1 <= 42:
                 line = (line + " " + w).strip()
@@ -230,29 +246,33 @@ def draw_commentary():
                 line = w
         if line:
             lines.append(line)
-
-        # Draw a dark background strip so text is readable
-        bar_height = len(lines[:3]) * 14 + 6
         y_start = 635
         pygame.draw.rect(screen, (20, 20, 20), (0, 625, 680, 75))
         for i, ln in enumerate(lines[:3]):
-            surf = SMALL_FONT.render(ln, True, (255, 255, 0))   # yellow = readable
+            surf = SMALL_FONT.render(ln, True, (255, 255, 0))
             screen.blit(surf, (10, y_start + i * 14))
+
+
 # ─────────────────────────────────────────────
-#  UTILITY-BASED AGENT
+#  TURN INDICATOR
 # ─────────────────────────────────────────────
 TURN_COLORS_RGB = [(220,50,50),(50,200,50),(220,200,50),(50,130,220)]
 TURN_CORNERS = [
-    (25, 570),   # Red   – bottom-left home
-    (25,  30),   # Green – top-left home
-    (575,  30),   # Yellow– top-right home
-    (575, 570),   # Blue  – bottom-right home
+    (25, 570),
+    (25,  30),
+    (575,  30),
+    (575, 570),
 ]
 
 def draw_turn_indicator():
     cx, cy = TURN_CORNERS[currentPlayer]
     pygame.draw.circle(screen, (255, 255, 255), (cx, cy), 8)
     pygame.draw.circle(screen, TURN_COLORS_RGB[currentPlayer], (cx, cy), 8, 2)
+
+
+# ─────────────────────────────────────────────
+#  UTILITY-BASED AGENT
+# ─────────────────────────────────────────────
 
 class UtilityBasedAgent:
     def __init__(self):
@@ -404,7 +424,7 @@ def preprocess_state(state):
     steps = []
     for p in range(4):
         for t in range(4):
-            pos     = tuple(state['positions'][p][t])
+            pos      = tuple(state['positions'][p][t])
             pos_list = state['positions'][p][t]
             if pos_list in HOME[p]:
                 step = 0
@@ -495,7 +515,7 @@ def show_token(x, y):
         rank = FONT.render(f'Position :{i+1}.', True, (0, 0, 0))
         screen.blit(rank, (600, 85 + (40 * i)))
         screen.blit(color[winnerRank[i]], (620, 75 + (40 * i)))
-    draw_turn_indicator()  
+    draw_turn_indicator()
     draw_commentary()
     pygame.display.update()
     time.sleep(0.2)
@@ -512,7 +532,7 @@ def show_all():
         rank = FONT.render(f'{i+1}.', True, (0, 0, 0))
         screen.blit(rank, (600, 85 + (40 * i)))
         screen.blit(color[winnerRank[i]], (620, 75 + (40 * i)))
-    draw_turn_indicator()  
+    draw_turn_indicator()
     draw_commentary()
 
 
@@ -521,23 +541,15 @@ def show_all():
 # ─────────────────────────────────────────────
 
 def is_possible(x, y):
-    if position[x][y] in WINNER:
+    if position[x][y] == WINNER[x]:
         return False
-    # Red: winner path UP along x=284 (y decreasing toward 330)
-    if (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 0) \
-            and (position[x][y][1] - 38 * number < WINNER[0][1]):
+    if position[x][y] in HOME[x]:
+        return number == 6
+    cur_pos  = tuple(position[x][y])
+    cur_step = PATH_LOOKUP[x].get(cur_pos, 0)
+    if cur_step == 0:
         return False
-    # Green: winner path RIGHT along y=284 (x increasing toward 240)
-    elif (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 1) \
-            and (position[x][y][0] + 38 * number > WINNER[1][0]):
-        return False
-    # Yellow: winner path DOWN along x=284 (y increasing toward 240)
-    elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 2) \
-            and (position[x][y][1] + 38 * number > WINNER[2][1]):
-        return False
-    # Blue: winner path LEFT along y=284 (x decreasing toward 330)
-    elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 3) \
-            and (position[x][y][0] - 38 * number < WINNER[3][0]):
+    if cur_step + number > len(PATH[x]):
         return False
     return True
 
@@ -548,63 +560,29 @@ def move_token(x, y):
 
     # ── Open from home on 6 ──
     if position[x][y] in HOME[currentPlayer] and number == 6:
-        position[x][y] = list(SAFE[currentPlayer])
+        position[x][y] = list(PATH[x][0])   # step 1 = entry safe square
         tokenSound.play()
         diceRolled = False
+        show_token(x, y)
+        return
 
     elif position[x][y] not in HOME[currentPlayer]:
         diceRolled = False
-        if not number == 6:
+        if number != 6:
             currentPlayer = (currentPlayer + 1) % 4
 
+        # Find current step in path (1-based); PATH has 60 steps + 6 winner corridor = 60 total
+        cur_pos  = tuple(position[x][y])
+        cur_step = PATH_LOOKUP[x].get(cur_pos, 0)   # 0 means not on path yet (shouldn't happen)
+
         for i in range(number):
-            # Red: winner path moves right along y=284
-            if (position[x][y][0] == 284 and position[x][y][1] >= 368 and x == 0) \
-                    and (position[x][y][1] - 38 >= WINNER[0][1]):
-                position[x][y][1] -= 38
-
-            # Green: RIGHT along y=284
-            elif (position[x][y][1] == 284 and position[x][y][0] <= 202 and x == 1) \
-                    and (position[x][y][0] + 38 <= WINNER[1][0]):
-                position[x][y][0] += 38
-
-            # Yellow: DOWN along x=284
-            elif (position[x][y][0] == 284 and position[x][y][1] <= 202 and x == 2) \
-                    and (position[x][y][1] + 38 <= WINNER[2][1]):
-                position[x][y][1] += 38
-
-            # Blue: LEFT along y=284
-            elif (position[x][y][1] == 284 and position[x][y][0] >= 368 and x == 3) \
-                    and (position[x][y][0] - 38 >= WINNER[3][0]):
-                position[x][y][0] -= 38
-
-            else:
-                if (position[x][y][1] == 240 and position[x][y][0] < 202) \
-                        or (position[x][y][1] == 240 and 368 <= position[x][y][0] < 558):
-                    position[x][y][0] += 38
-                elif (position[x][y][0] == 12 and position[x][y][1] > 240):
-                    position[x][y][1] -= 44
-                elif (position[x][y][1] == 328 and 12 < position[x][y][0] <= 202) \
-                        or (position[x][y][1] == 328 and 368 < position[x][y][0]):
-                    position[x][y][0] -= 38
-                elif (position[x][y][0] == 558 and position[x][y][1] < 328):
-                    position[x][y][1] += 44
-                elif (position[x][y][0] == 240 and 12 < position[x][y][1] <= 202) \
-                        or (position[x][y][0] == 240 and 368 < position[x][y][1]):
-                    position[x][y][1] -= 38
-                elif (position[x][y][1] == 12 and 240 <= position[x][y][0] < 328):
-                    position[x][y][0] += 44
-                elif (position[x][y][0] == 328 and position[x][y][1] < 202) \
-                        or (position[x][y][0] == 328 and 368 <= position[x][y][1] < 558):
-                    position[x][y][1] += 38
-                elif (position[x][y][1] == 558 and position[x][y][0] > 240):
-                    position[x][y][0] -= 44
-                else:
-                    for jmp in jump:
-                        if position[x][y] == list(jmp):
-                            position[x][y] = list(jump[jmp])
-                            break
-                show_token(x, y)
+            next_step = cur_step + 1
+            if next_step > len(PATH[x]):
+                # Already at end or beyond — do nothing
+                break
+            position[x][y] = list(PATH[x][next_step - 1])
+            cur_step = next_step
+            show_token(x, y)
 
         if tuple(position[x][y]) not in SAFE:
             for i in range(len(position)):
@@ -639,20 +617,27 @@ def re_initialize():
     winnerRank    = []
     commentary_text = ""
 
-    HOME = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],
-            [[68, 67],   [145, 67],  [68, 144],  [145, 144]],
-            [[440, 67],  [518, 67],  [440, 144], [518, 144]],
-            [[440, 437], [518, 437], [440, 514], [518, 514]]]
-    SAFE = [(50, 240), (328, 50), (520, 328), (240, 520),
-            (88, 328), (240, 88), (482, 240), (328, 482)]
-    DicePosition = (259, 259)
-    position = [[[68, 437],  [145, 437], [68, 514],  [145, 514]],
-                [[68, 67],   [145, 67],  [68, 144],  [145, 144]],
-                [[440, 67],  [518, 67],  [440, 144], [518, 144]],
-                [[440, 437], [518, 437], [440, 514], [518, 514]]]
-    jump   = {(202, 240): (240, 202), (328, 202): (368, 240),
-              (368, 328): (328, 368), (240, 368): (202, 328)}
-    WINNER = [[284, 330], [240, 284], [284, 240], [330, 284]]
+    HOME = [[[63,423],[140,423],[63,500],[140,500]],   # red
+            [[63,63],[140,63],[63,140],[140,140]],      # green
+            [[423,63],[500,63],[423,140],[500,140]],    # yellow
+            [[423,423],[500,423],[423,500],[500,500]]]  # blue
+
+    SAFE = [(240,520),(40,240),(320,40),(520,320),
+            (80,320),(240,80),(480,240),(320,480)]
+
+    DicePosition = (280,280)
+
+    position = [[[63,423],[140,423],[63,500],[140,500]],   # red
+                [[63,63],[140,63],[63,140],[140,140]],      # green
+                [[423,63],[500,63],[423,140],[500,140]],    # yellow
+                [[423,423],[500,423],[423,500],[500,500]]]  # blue
+
+    jump = {(200,240):(240,200),
+            (320,200):(360,240),
+            (360,320):(320,360),
+            (240,360):(200,320)}
+
+    WINNER = [[280,320],[240,280],[280,240],[320,280]]
 
 
 old_winner_rank = []
