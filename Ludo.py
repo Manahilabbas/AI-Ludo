@@ -13,6 +13,9 @@ from pgmpy.models import DiscreteBayesianNetwork
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.inference import VariableElimination
 
+win_count=[0,0,0,0]
+winner=0
+
 # ─────────────────────────────────────────────
 #  INIT
 # ─────────────────────────────────────────────
