@@ -703,6 +703,9 @@ def show_token(x, y):
         winnerSound.play()
     else:
         tokenSound.play()
+    heading = FONT.render("Ranks", True, (255, 255, 255))
+    screen.blit(heading, (640 - heading.get_width() // 2, 55))
+    
     for i, p in enumerate(winnerRank):
         screen.blit(FONT.render(f'{i+1}.', True, (0,0,0)), (600, 85 + 40*i))
         screen.blit(color[p], (620, 75 + 40*i))
@@ -717,6 +720,9 @@ def show_all():
     screen.blit(board, (0,0))
     draw_tokens()
     screen.blit(DICE[number - 1], DicePosition)
+    heading = FONT.render("Ranks", True, (255, 255, 255))
+    screen.blit(heading, (640 - heading.get_width() // 2, 55))
+
     for i, p in enumerate(winnerRank):
         screen.blit(FONT.render(f'{i+1}.', True, (0,0,0)), (600, 85 + 40*i))
         screen.blit(color[p], (620, 75 + 40*i))
@@ -738,10 +744,8 @@ def draw_pause_overlay():
     resume_font = pygame.font.Font('freesansbold.ttf', 18)
 
     txt = pause_font.render("PAUSED", True, (255, 255, 255))
-    screen.blit(txt, (340 - txt.get_width() // 2, 230))
+    screen.blit(txt, (280 - txt.get_width() // 2, 280))
 
-    hint = resume_font.render("Press  P  to Resume", True, (200, 200, 200))
-    screen.blit(hint, (340 - hint.get_width() // 2, 300))
 
 # ─────────────────────────────────────────────
 #  GAME MODE SELECTION SCREEN
