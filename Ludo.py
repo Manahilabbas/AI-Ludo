@@ -289,12 +289,11 @@ def _get_evidence(p):
 
 
 def bayesian_win_probability():
-    """
-    Step 6: Query BN for each player's P(Win=1 | evidence).
-    Returns 4 floats normalised to sum to 1.0.
-    """
     raw = []
     for p in range(4):
+        if p in winnerRank:
+            raw.append(1.0)   # ← winner always gets max raw score
+            continue
         ev_home, ev_path, ev_corr, ev_won, ev_opp = _get_evidence(p)
         result = bn_infer.query(
             variables=['Win'],
@@ -307,7 +306,7 @@ def bayesian_win_probability():
             },
             show_progress=False
         )
-        raw.append(result.values[1])  # P(Win=1)
+        raw.append(result.values[1])
 
     total = sum(raw)
     return [r / total for r in raw]
@@ -323,7 +322,6 @@ BN_LABEL_Y   = 625
 BN_COL_X     = [10, 180, 350, 510]
 BN_COLORS    = [(220,60,60),(60,200,60),(220,200,50),(60,140,220)]
 
-
 def draw_bayesian_panel(probs):
     pygame.draw.rect(screen, (15,15,15), (0, BN_PANEL_Y, 680, BN_PANEL_H))
     pygame.draw.line(screen, (60,60,60), (0, BN_PANEL_Y), (680, BN_PANEL_Y), 1)
@@ -334,21 +332,36 @@ def draw_bayesian_panel(probs):
     for p in range(4):
         x   = BN_COL_X[p]
         clr = BN_COLORS[p]
-        pct = probs[p] * 100
 
-        lbl = SMALL_FONT.render(f"{COLOR_NAMES[p]}  {pct:.1f}%", True, clr)
+        # ── FIX: winners get 100%, others use their actual normalised prob ──
+        if p in winnerRank:
+            display_pct = 100.0
+            fill_ratio  = 1.0
+        else:
+            display_pct = probs[p] * 100
+            fill_ratio  = probs[p]   # already 0–1, relative to total
+
+        lbl = SMALL_FONT.render(f"{COLOR_NAMES[p]}  {display_pct:.1f}%", True, clr)
         screen.blit(lbl, (x, BN_LABEL_Y))
 
+        # Background bar
         pygame.draw.rect(screen, (50,50,50), (x, BN_BAR_Y, BN_BAR_MAX_W, BN_BAR_H), border_radius=4)
 
-        filled_w = int(BN_BAR_MAX_W * probs[p] / max(probs))
+        # Filled bar — use fill_ratio directly (not divided by max)
+        filled_w = int(BN_BAR_MAX_W * fill_ratio)
         if filled_w > 0:
             pygame.draw.rect(screen, clr, (x, BN_BAR_Y, filled_w, BN_BAR_H), border_radius=4)
 
+        # Crown for finished players
+        if p in winnerRank:
+            rank_num = winnerRank.index(p) + 1
+            crown = TINY_FONT.render(f"#{rank_num}✓", True, (255, 215, 0))
+            screen.blit(crown, (x + BN_BAR_MAX_W + 3, BN_BAR_Y))
+
+        # White outline for current player
         if p == currentPlayer:
             pygame.draw.rect(screen, (255,255,255),
                              (x-1, BN_BAR_Y-1, BN_BAR_MAX_W+2, BN_BAR_H+2), 1, border_radius=4)
-
 # ─────────────────────────────────────────────
 #  Q-TABLE RL
 # ─────────────────────────────────────────────
