@@ -328,7 +328,7 @@ def draw_bayesian_panel(probs):
     pygame.draw.rect(screen, (15,15,15), (0, BN_PANEL_Y, 680, BN_PANEL_H))
     pygame.draw.line(screen, (60,60,60), (0, BN_PANEL_Y), (680, BN_PANEL_Y), 1)
 
-    header = TINY_FONT.render("Bayesian Network — Win Probability", True, (180,180,180))
+    header = TINY_FONT.render("Win Probability", True, (180,180,180))
     screen.blit(header, (340 - header.get_width()//2, BN_PANEL_Y + 4))
 
     for p in range(4):
@@ -768,6 +768,8 @@ while running:
 
                 move_token(acting_player, action)
                 check_winner()  # check immediately after every move
+
+                new_pos       = [list(p) for p in position]
                 new_state_key = get_state_key(acting_player)
 
                 reward = calculate_reward(old_pos, new_pos, acting_player, action, playerKilled)
