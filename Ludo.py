@@ -24,27 +24,27 @@ pygame.init()
 pygame.display.set_caption("Ludo")
 screen = pygame.display.set_mode((680, 700), SCALED)
 
-board  = pygame.image.load('Board.jpg')
-one    = pygame.image.load('one.png')
-two    = pygame.image.load('two.png')
-three  = pygame.image.load('three.png')
-four   = pygame.image.load('four.png')
-five   = pygame.image.load('five.png')
-six    = pygame.image.load('six.png')
+board  = pygame.image.load('asserts/Board.jpg')
+one    = pygame.image.load('asserts/Dice/one.png')
+two    = pygame.image.load('asserts/Dice/two.png')
+three  = pygame.image.load('asserts/Dice/three.png')
+four   = pygame.image.load('asserts/Dice/four.png')
+five   = pygame.image.load('asserts/Dice/five.png')
+six    = pygame.image.load('asserts/Dice/six.png')
 
-red    = pygame.image.load('red.png')
-blue   = pygame.image.load('blue.png')
-green  = pygame.image.load('green.png')
-yellow = pygame.image.load('yellow.png')
+red    = pygame.image.load('asserts/Tokens/red.png')
+blue   = pygame.image.load('asserts/Tokens/blue.png')
+green  = pygame.image.load('asserts/Tokens/green.png')
+yellow = pygame.image.load('asserts/Tokens/yellow.png')
 
 DICE        = [one, two, three, four, five, six]
 color       = [red, green, yellow, blue]
 COLOR_NAMES = ['Red', 'Green', 'Yellow', 'Blue']
 
-killSound   = mixer.Sound("Killed.wav")
-tokenSound  = mixer.Sound("Token Movement.wav")
-diceSound   = mixer.Sound("diceRoll.mp3")
-winnerSound = mixer.Sound("Reached Star.wav")
+killSound   = mixer.Sound("asserts/Sound/Killed.wav")
+tokenSound  = mixer.Sound("asserts/Sound/Token Movement.wav")
+diceSound   = mixer.Sound("asserts/Sound/diceRoll.mp3")
+winnerSound = mixer.Sound("asserts/Sound/Reached Star.wav")
 
 FONT       = pygame.font.Font('freesansbold.ttf', 16)
 SMALL_FONT = pygame.font.Font('freesansbold.ttf', 10)
@@ -182,93 +182,110 @@ def draw_turn_indicator():
 #  BAYESIAN NETWORK (pgmpy) — WIN PROBABILITY
 # ─────────────────────────────────────────────
 #
-#  Structure:
-#   AvgProgress ──┐
-#   TokensHome  ──┤──→  Win
-#   OnWinCorr   ──┤
-#   OppThreat   ──┘
+#  Evidence nodes (what affects winning):
+#   PiecesInHome  — how many pieces still stuck at home  (bad)
+#   PiecesOnPath  — how many pieces are on the board     (good)
+#   PiecesInCorr  — how many pieces in winner corridor   (very good)
+#   PiecesWon     — how many pieces already at winner    (best)
+#   OppProgress   — how well opponents are doing         (threat)
 #
-#  3-level evidence: 0=low, 1=mid, 2=high
-#  so probabilities update visibly every move
+#  All → Win (0=lose, 1=win)
+#  3-level: 0=low, 1=mid, 2=high
 
 # Step 1: Define network structure
 bn_model = DiscreteBayesianNetwork([
-    ('AvgProgress', 'Win'),
-    ('TokensHome',  'Win'),
-    ('OnWinCorr',   'Win'),
-    ('OppThreat',   'Win'),
+    ('PiecesInHome', 'Win'),
+    ('PiecesOnPath', 'Win'),
+    ('PiecesInCorr', 'Win'),
+    ('PiecesWon',    'Win'),
+    ('OppProgress',  'Win'),
 ])
 
-# Step 2: Define CPDs (prior distributions for evidence nodes)
-cpd_progress = TabularCPD('AvgProgress', 3, [[0.5],[0.35],[0.15]])
-cpd_home     = TabularCPD('TokensHome',  3, [[0.7],[0.2],[0.1]])
-cpd_corr     = TabularCPD('OnWinCorr',   3, [[0.6],[0.3],[0.1]])
-cpd_threat   = TabularCPD('OppThreat',   3, [[0.4],[0.35],[0.25]])
+# Step 2: Define CPDs — priors for each evidence node
+cpd_home = TabularCPD('PiecesInHome', 3, [[0.3],[0.4],[0.3]])  # 0=0pieces, 1=1-2, 2=3-4
+cpd_path = TabularCPD('PiecesOnPath', 3, [[0.3],[0.4],[0.3]])  # 0=0, 1=1-2, 2=3-4
+cpd_corr = TabularCPD('PiecesInCorr', 3, [[0.6],[0.3],[0.1]])  # 0=none, 1=one, 2=two+
+cpd_won  = TabularCPD('PiecesWon',    3, [[0.7],[0.2],[0.1]])  # 0=none, 1=one-two, 2=three-four
+cpd_opp  = TabularCPD('OppProgress',  3, [[0.4],[0.35],[0.25]])# 0=low, 1=mid, 2=high threat
 
-# Win CPD: 3^4 = 81 parent combinations
-combos = list(itertools.product([0,1,2],[0,1,2],[0,1,2],[0,1,2]))
+# Win CPD: 3^5 = 243 parent combinations
+combos = list(itertools.product([0,1,2],[0,1,2],[0,1,2],[0,1,2],[0,1,2]))
 win_probs = []
-for prog, home, corr, threat in combos:
-    score = (0.40*(prog/2) + 0.30*(home/2) + 0.20*(corr/2) - 0.25*(threat/2)) + 0.10
+for home, path, corr, won, opp in combos:
+    # More pieces at home = bad, more on path/corr/won = good, high opp = bad
+    score = (
+        - 0.20 * (home / 2)   # penalty: pieces still at home
+        + 0.15 * (path / 2)   # bonus: pieces on board
+        + 0.25 * (corr / 2)   # bonus: pieces in winner corridor
+        + 0.35 * (won  / 2)   # bonus: pieces already won
+        - 0.20 * (opp  / 2)   # penalty: opponents doing well
+        + 0.25              # base probability
+    )
     win_probs.append(max(0.02, min(0.97, score)))
 
 win_vals = np.array([[1-p for p in win_probs],
                      [p   for p in win_probs]])
 
 cpd_win = TabularCPD('Win', 2, win_vals,
-    evidence=['AvgProgress','TokensHome','OnWinCorr','OppThreat'],
-    evidence_card=[3,3,3,3])
+    evidence=['PiecesInHome','PiecesOnPath','PiecesInCorr','PiecesWon','OppProgress'],
+    evidence_card=[3,3,3,3,3])
 
-# Step 3: Add CPDs to model
-bn_model.add_cpds(cpd_progress, cpd_home, cpd_corr, cpd_threat, cpd_win)
+# Step 3: Add CPDs
+bn_model.add_cpds(cpd_home, cpd_path, cpd_corr, cpd_won, cpd_win, cpd_opp)
 
-# Step 4: Verify model
+# Step 4: Verify
 assert bn_model.check_model(), "Bayesian Network model is invalid!"
 
-# Step 5: Create inference engine
+# Step 5: Inference engine
 bn_infer = VariableElimination(bn_model)
 
 
 def _token_step(p, tok):
-    """Normalised step 0.0 (home) → 1.0 (winner)."""
     if tok in HOME[p]:   return 0.0
     if tok == WINNER[p]: return 1.0
     return PATH_LOOKUP[p].get(tuple(tok), 0) / PATH_LENGTH
 
 
 def _get_evidence(p):
-    """Convert board state into 3-level evidence for player p."""
-    toks     = position[p]
-    avg_prog = sum(_token_step(p, t) for t in toks) / 4.0
+    """
+    Evidence based on:
+    - pieces still in home (bad)
+    - pieces on the board path (good)
+    - pieces in winner corridor (very good)
+    - pieces already at winner (best)
+    - how well opponents are doing (threat)
+    """
+    toks = position[p]
 
-    # AvgProgress: 0=<25%, 1=25-60%, 2=>60%
-    if avg_prog < 0.25:   ev_progress = 0
-    elif avg_prog < 0.60: ev_progress = 1
-    else:                 ev_progress = 2
+    # PiecesInHome: how many tokens still at home
+    in_home = sum(1 for t in toks if t in HOME[p])
+    ev_home = 0 if in_home == 0 else (1 if in_home <= 2 else 2)
 
-    # TokensHome: 0=none, 1=1-2, 2=3-4 tokens at WINNER
-    home_count = sum(1 for t in toks if t == WINNER[p])
-    if home_count == 0:   ev_home = 0
-    elif home_count <= 2: ev_home = 1
-    else:                 ev_home = 2
+    # PiecesOnPath: tokens on main board (not home, not corr, not won)
+    on_path = sum(1 for t in toks
+                  if t not in HOME[p]
+                  and t != WINNER[p]
+                  and t not in winner_path[p])
+    ev_path = 0 if on_path == 0 else (1 if on_path <= 2 else 2)
 
-    # OnWinCorr: 0=none, 1=one, 2=two+ on winner corridor
-    corr_count = sum(1 for t in toks if t in winner_path[p])
-    if corr_count == 0:   ev_corr = 0
-    elif corr_count == 1: ev_corr = 1
-    else:                 ev_corr = 2
+    # PiecesInCorr: tokens in winner corridor
+    in_corr = sum(1 for t in toks if t in winner_path[p])
+    ev_corr = 0 if in_corr == 0 else (1 if in_corr == 1 else 2)
 
-    # OppThreat: opponent tokens ahead of our avg progress
-    threats = sum(
-        1 for opp in range(4) if opp != p
-        for otok in position[opp]
-        if _token_step(opp, otok) > avg_prog and otok not in HOME[opp]
-    )
-    if threats <= 1:   ev_threat = 0
-    elif threats <= 4: ev_threat = 1
-    else:              ev_threat = 2
+    # PiecesWon: tokens at winner square
+    won = sum(1 for t in toks if t == WINNER[p])
+    ev_won = 0 if won == 0 else (1 if won <= 2 else 2)
 
-    return ev_progress, ev_home, ev_corr, ev_threat
+    # OppProgress: best opponent's average progress
+    opp_scores = []
+    for opp in range(4):
+        if opp == p: continue
+        avg = sum(_token_step(opp, t) for t in position[opp]) / 4.0
+        opp_scores.append(avg)
+    best_opp = max(opp_scores) if opp_scores else 0.0
+    ev_opp = 0 if best_opp < 0.25 else (1 if best_opp < 0.55 else 2)
+
+    return ev_home, ev_path, ev_corr, ev_won, ev_opp
 
 
 def bayesian_win_probability():
@@ -278,14 +295,15 @@ def bayesian_win_probability():
     """
     raw = []
     for p in range(4):
-        ev_progress, ev_home, ev_corr, ev_threat = _get_evidence(p)
+        ev_home, ev_path, ev_corr, ev_won, ev_opp = _get_evidence(p)
         result = bn_infer.query(
             variables=['Win'],
             evidence={
-                'AvgProgress': ev_progress,
-                'TokensHome':  ev_home,
-                'OnWinCorr':   ev_corr,
-                'OppThreat':   ev_threat,
+                'PiecesInHome': ev_home,
+                'PiecesOnPath': ev_path,
+                'PiecesInCorr': ev_corr,
+                'PiecesWon':    ev_won,
+                'OppProgress':  ev_opp,
             },
             show_progress=False
         )
@@ -335,7 +353,7 @@ def draw_bayesian_panel(probs):
 #  Q-TABLE RL
 # ─────────────────────────────────────────────
 
-Q_TABLE_PATH  = 'ludo_qtable.pkl'
+Q_TABLE_PATH  = 'asserts/Path/ludo_qtable.pkl'
 ALPHA         = 0.1
 GAMMA         = 0.9
 epsilon       = 1.0
@@ -563,7 +581,7 @@ def check_winner():
 
 def draw_tokens():
     TOKEN_W, TOKEN_H = 35, 35
-    OFFSETS = [(0,0),(10,0),(0,10),(10,10)] 
+    OFFSETS = [(0,0),(10,0),(0,10),(10,10)]
     from collections import defaultdict
     square_map = defaultdict(list)
     for i in range(4):
@@ -573,9 +591,8 @@ def draw_tokens():
     for sq, occupants in square_map.items():
         count = len(occupants)
         for k, (player, tok_idx) in enumerate(occupants):
-            tok = position[player][tok_idx]
+            tok     = position[player][tok_idx]
             in_home = tok in HOME[player]
-            # Only spread tokens that are on the board (not in home base)
             if count > 1 and not in_home:
                 ox, oy = OFFSETS[k % 4]
             else:
@@ -586,7 +603,7 @@ def draw_tokens():
 
             screen.blit(color[player], (draw_x, draw_y))
 
-            # White ring outline around current player's tokens
+            # White ring outline for current player's tokens
             if player == currentPlayer:
                 cx = draw_x + TOKEN_W // 2
                 cy = draw_y + TOKEN_H // 2
@@ -609,6 +626,7 @@ def show_token(x, y):
     draw_bayesian_panel(bayesian_win_probability())
     pygame.display.update()
     time.sleep(0.2)
+
 
 def show_all():
     screen.fill((0,0,0))
@@ -701,6 +719,7 @@ while running:
                         tx, ty = position[currentPlayer][j][0], position[currentPlayer][j][1]
                         if tx <= coord[0] <= tx+31 and ty <= coord[1] <= ty+31:
                             move_token(currentPlayer, j)
+                            check_winner()  # check immediately after human move
                             break
 
     # ── AI TURN ──
@@ -748,8 +767,7 @@ while running:
                     action = choose_action_qtable(acting_player, candidates)
 
                 move_token(acting_player, action)
-
-                new_pos       = [list(p) for p in position]
+                check_winner()  # check immediately after every move
                 new_state_key = get_state_key(acting_player)
 
                 reward = calculate_reward(old_pos, new_pos, acting_player, action, playerKilled)
@@ -798,7 +816,8 @@ while running:
 
     show_all()
     pygame.display.update()
-    pygame.time.delay(1000)
+    if len(winnerRank) < 3:
+        pygame.time.delay(1000)
 
 # ─────────────────────────────────────────────
 #  FINAL SAVE & QUIT
