@@ -6,6 +6,7 @@ import os
 import pickle
 import numpy as np
 import itertools
+from sklearn.tree import DecisionTreeClassifier
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -363,62 +364,159 @@ def draw_bayesian_panel(probs):
             pygame.draw.rect(screen, (255,255,255),
                              (x-1, BN_BAR_Y-1, BN_BAR_MAX_W+2, BN_BAR_H+2), 1, border_radius=4)
 # ─────────────────────────────────────────────
-#  Q-TABLE RL
+#  DECISION TREE AGENT
 # ─────────────────────────────────────────────
 
-Q_TABLE_PATH  = 'asserts/Path/ludo_qtable.pkl'
-ALPHA         = 0.1
-GAMMA         = 0.9
-epsilon       = 1.0
-EPSILON_MIN   = 0.05
-EPSILON_DECAY = 0.98
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
 
-if os.path.exists(Q_TABLE_PATH):
-    with open(Q_TABLE_PATH, 'rb') as f:
-        q_table = pickle.load(f)
-    print(f"Q-table loaded ({len(q_table)} states).")
+DT_PATH          = 'asserts/Path/ludo_dt.pkl'
+DT_RETRAIN_EVERY = 20    # retrain after this many new samples
+DT_MIN_SAMPLES   = 20    # need at least this many before first fit
+DT_MAX_DEPTH     = 8     # maximum depth of the decision tree
+
+# Replay buffer
+x_train, x_test = [], []
+y_train, y_test = [], []
+dt_replay_X     = []     # full feature buffer
+dt_replay_y     = []     # full label buffer
+dt_sample_count = 0
+
+# Load persisted tree + replay buffer if available
+if os.path.exists(DT_PATH):
+    with open(DT_PATH, 'rb') as f:
+        _saved = pickle.load(f)
+    DT       = _saved['clf']
+    dt_replay_X  = _saved['X']
+    dt_replay_y  = _saved['y']
+    dt_sample_count = len(dt_replay_y)
+    print(f"Decision Tree loaded ({dt_sample_count} samples).")
 else:
-    q_table = {}
-    print("New Q-table initialised.")
+    DT = None
+    print("New Decision Tree initialised.")
 
 
-def get_state_key(player):
-    steps = []
-    for p in range(4):
-        for t in range(4):
-            pos = tuple(position[p][t])
-            if position[p][t] in HOME[p]:
-                step = 0
-            elif position[p][t] == WINNER[p]:
-                step = PATH_LENGTH
-            else:
-                step = PATH_LOOKUP[p].get(pos, 0)
-            steps.append(step)
-    return (player, tuple(steps))
+def _dt_features(player, dice_value):
+    """
+    Build a flat feature vector (21 features) describing the game state.
+
+    Features:
+      0-3   : own token steps (0=home, 61=winner)
+      4-7   : opponent 1 token steps
+      8-11  : opponent 2 token steps
+      12-15 : opponent 3 token steps
+      16    : dice value (1-6)
+      17    : own tokens still at home
+      18    : own tokens in winner corridor
+      19    : own tokens at winner
+      20    : best opponent average progress (0.0-1.0)
+    """
+    feats = []
+
+    def tok_step(p, tok):
+        if tok in HOME[p]:   return 0
+        if tok == WINNER[p]: return PATH_LENGTH
+        return PATH_LOOKUP[p].get(tuple(tok), 0)
+
+    for t in position[player]:
+        feats.append(tok_step(player, t))
+
+    for opp in range(4):
+        if opp == player:
+            continue
+        for t in position[opp]:
+            feats.append(tok_step(opp, t))
+
+    feats.append(dice_value)
+    feats.append(sum(1 for t in position[player] if t in HOME[player]))
+    feats.append(sum(1 for t in position[player] if t in winner_path[player]))
+    feats.append(sum(1 for t in position[player] if t == WINNER[player]))
+
+    opp_avgs = []
+    for opp in range(4):
+        if opp == player:
+            continue
+        avg = sum(tok_step(opp, t) for t in position[opp]) / (4.0 * PATH_LENGTH)
+        opp_avgs.append(avg)
+    feats.append(max(opp_avgs) if opp_avgs else 0.0)
+
+    return feats
 
 
-def get_q(state_key, action):
-    return q_table.get((state_key, action), 0.0)
+def dt_record_sample(player, dice_value, best_action):
+    """Collect one training sample and retrain periodically."""
+    global dt_sample_count
+    feats = _dt_features(player, dice_value)
+    dt_replay_X.append(feats)
+    dt_replay_y.append(best_action)
+    dt_sample_count += 1
+
+    if dt_sample_count >= DT_MIN_SAMPLES and dt_sample_count % DT_RETRAIN_EVERY == 0:
+        _dt_retrain()
 
 
-def set_q(state_key, action, value):
-    q_table[(state_key, action)] = value
+def _dt_retrain():
+    """Train the Decision Tree on all accumulated data, with train/test split and accuracy report."""
+    global DT, x_train, x_test, y_train, y_test
+
+    X = np.array(dt_replay_X)
+    y = np.array(dt_replay_y)
+
+    # ── Split dataset ──────────────────────────────────────────────
+    x_train, x_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42
+    )
+
+    # ── Initialize the Decision Tree Classifier ────────────────────
+    DT = DecisionTreeClassifier(max_depth=DT_MAX_DEPTH, random_state=42)
+
+    # ── Train the model ────────────────────────────────────────────
+    ModelDT = DT.fit(x_train, y_train)
+
+    # ── Model Prediction ──────────────────────────────────────────
+    PredictionDT = DT.predict(x_test)
+    print("Predictions:", PredictionDT)
+
+    # ── DT Training Accuracy ──────────────────────────────────────
+    print('================DT Training Accuracy================')
+    tracDT = accuracy_score(y_train, DT.predict(x_train))
+    TrainingAccDT = tracDT * 100
+    print(f"Training Accuracy: {TrainingAccDT:.2f}%")
+
+    # ── DT Testing Accuracy ───────────────────────────────────────
+    print('================DT Testing Accuracy================')
+    teacDT = accuracy_score(y_test, PredictionDT)
+    testingAccDT = teacDT * 100
+    print(f"Testing Accuracy: {testingAccDT:.2f}%")
+
+    print(f"[DT] depth={DT.get_depth()} | leaves={DT.get_n_leaves()} "
+          f"| samples={len(y)}")
 
 
-def choose_action_qtable(player, candidates):
-    if not candidates:
-        return None
-    if random.random() < epsilon:
+def choose_action_dt(player, dice_value, candidates):
+    """
+    Use the trained Decision Tree to pick the best token.
+    Falls back to random if the tree is not ready yet.
+    """
+    if DT is None or dt_sample_count < DT_MIN_SAMPLES:
         return random.choice(candidates)
-    state_key = get_state_key(player)
-    return max(candidates, key=lambda a: get_q(state_key, a))
 
+    feats = np.array([_dt_features(player, dice_value)])
 
-def update_qtable(player, state_key, action, reward, next_state_key):
-    old_q     = get_q(state_key, action)
-    best_next = max(get_q(next_state_key, a) for a in range(4))
-    new_q     = old_q + ALPHA * (reward + GAMMA * best_next - old_q)
-    set_q(state_key, action, new_q)
+    # ── Prediction ────────────────────────────────────────────────
+    predicted = int(DT.predict(feats)[0])
+
+    if predicted in candidates:
+        return predicted
+
+    # Predicted token is not a legal move → use class probabilities
+    proba   = DT.predict_proba(feats)[0]
+    classes = list(DT.classes_)
+    best = max(
+        candidates,
+        key=lambda c: proba[classes.index(c)] if c in classes else 0.0
+    )
+    return best
 
 # ─────────────────────────────────────────────
 #  UTILITY-BASED AGENT
@@ -500,33 +598,6 @@ class UtilityBasedAgent:
 
 
 utility_agent = UtilityBasedAgent()
-
-# ─────────────────────────────────────────────
-#  REWARD CALCULATION
-# ─────────────────────────────────────────────
-
-def calculate_reward(old_pos, new_pos, player, action, killed):
-    reward = 0
-
-    def step_of(pos_list, p):
-        if pos_list in HOME[p]:    return 0
-        if pos_list == WINNER[p]:  return PATH_LENGTH
-        return PATH_LOOKUP[p].get(tuple(pos_list), 0)
-
-    old_step = step_of(old_pos[player][action], player)
-    new_step = step_of(new_pos[player][action], player)
-
-    if all(tok == WINNER[player] for tok in new_pos[player]): reward += 100
-    elif new_pos[player][action] == WINNER[player]:            reward += 50
-    elif new_pos[player][action] in winner_path[player]:       reward += 25
-    if killed:                                                  reward += 20
-    if tuple(new_pos[player][action]) in SAFE:                 reward += 10
-    if old_pos[player][action] in HOME[player] and new_pos[player][action] not in HOME[player]:
-        reward += 5
-    if new_step > old_step:  reward += 1
-    if old_pos == new_pos:   reward -= 50
-
-    return reward
 
 # ─────────────────────────────────────────────
 #  GAME LOGIC
@@ -653,6 +724,26 @@ def show_all():
     draw_bayesian_panel(bayesian_win_probability())
 
 # ─────────────────────────────────────────────
+#  PAUSE SYSTEM
+# ─────────────────────────────────────────────
+
+paused = False
+
+def draw_pause_overlay():
+    overlay = pygame.Surface((680, 600), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 150))
+    screen.blit(overlay, (0, 0))
+
+    pause_font  = pygame.font.Font('freesansbold.ttf', 48)
+    resume_font = pygame.font.Font('freesansbold.ttf', 18)
+
+    txt = pause_font.render("PAUSED", True, (255, 255, 255))
+    screen.blit(txt, (340 - txt.get_width() // 2, 230))
+
+    hint = resume_font.render("Press  P  to Resume", True, (200, 200, 200))
+    screen.blit(hint, (340 - hint.get_width() // 2, 300))
+
+# ─────────────────────────────────────────────
 #  GAME MODE SELECTION SCREEN
 # ─────────────────────────────────────────────
 
@@ -705,7 +796,11 @@ while running:
         if event.type == pygame.QUIT or (event.type == pygame.KEYUP and event.key == K_ESCAPE):
             running = False
 
-        if event.type == pygame.MOUSEBUTTONUP and game_type != 1:
+        # ── PAUSE TOGGLE ──
+        if event.type == pygame.KEYUP and event.key == pygame.K_p:
+            paused = not paused
+
+        if not paused and event.type == pygame.MOUSEBUTTONUP and game_type != 1:
             coord = pygame.mouse.get_pos()
             human_turn = (
                 (game_type == 2 and currentPlayer == 0) or
@@ -735,7 +830,7 @@ while running:
                             check_winner()  # check immediately after human move
                             break
 
-    # ── AI TURN ──
+    # ── AI TURN (skipped while paused) ──
     is_ai = (
         game_type == 1 or
         (game_type == 2 and currentPlayer != 0) or
@@ -743,7 +838,7 @@ while running:
         (game_type == 4 and currentPlayer not in [0,1,2])
     )
 
-    if is_ai:
+    if is_ai and not paused:
         if not diceRolled:
             number = random.randint(1,6)
             diceSound.play()
@@ -761,8 +856,6 @@ while running:
 
         elif diceRolled:
             acting_player = currentPlayer
-            old_pos       = [list(p) for p in position]
-            old_state_key = get_state_key(acting_player)
 
             candidates = [
                 t for t in range(4)
@@ -775,30 +868,28 @@ while running:
                 diceRolled    = False
                 currentPlayer = (currentPlayer + 1) % 4
             else:
+                # Primary decision: utility-based agent
                 action = utility_agent.act(acting_player, number)
                 if action is None or action not in candidates:
-                    action = choose_action_qtable(acting_player, candidates)
+                    # Fallback: Decision Tree agent
+                    action = choose_action_dt(acting_player, number, candidates)
+
+                # Record this (state → action) as a training sample for the DT
+                dt_record_sample(acting_player, number, action)
 
                 move_token(acting_player, action)
                 check_winner()  # check immediately after every move
-
-                new_pos       = [list(p) for p in position]
-                new_state_key = get_state_key(acting_player)
-
-                reward = calculate_reward(old_pos, new_pos, acting_player, action, playerKilled)
-                update_qtable(acting_player, old_state_key, action, reward, new_state_key)
 
     old_winner_rank = winnerRank.copy()
 
     # ── GAME OVER ──
     if len(winnerRank) >= 3:
         game_count += 1
-        epsilon = max(EPSILON_MIN, epsilon * EPSILON_DECAY)
-        print(f"Game {game_count} ended. Epsilon: {epsilon:.4f} | Q-table size: {len(q_table)}")
+        print(f"Game {game_count} ended. DT samples: {dt_sample_count}")
 
-        with open(Q_TABLE_PATH, 'wb') as f:
-            pickle.dump(q_table, f)
-        print("Q-table saved.")
+        with open(DT_PATH, 'wb') as f:
+            pickle.dump({'clf': DT, 'X': dt_replay_X, 'y': dt_replay_y}, f)
+        print("Decision Tree saved.")
 
         screen.fill((30,30,30))
         title_font = pygame.font.Font('freesansbold.ttf', 40)
@@ -830,16 +921,18 @@ while running:
         continue
 
     show_all()
+    if paused:
+        draw_pause_overlay()
     pygame.display.update()
-    if len(winnerRank) < 3:
+    if len(winnerRank) < 3 and not paused:
         pygame.time.delay(1000)
 
 # ─────────────────────────────────────────────
 #  FINAL SAVE & QUIT
 # ─────────────────────────────────────────────
 
-print("Saving Q-table...")
-with open(Q_TABLE_PATH, 'wb') as f:
-    pickle.dump(q_table, f)
+print("Saving Decision Tree...")
+with open(DT_PATH, 'wb') as f:
+    pickle.dump({'clf': DT, 'X': dt_replay_X, 'y': dt_replay_y}, f)
 
 pygame.quit()
