@@ -16,10 +16,6 @@ from pgmpy.models import DiscreteBayesianNetwork
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.inference import VariableElimination
 
-# ─────────────────────────────────────────────
-#  INIT
-# ─────────────────────────────────────────────
-
 pygame.init()
 pygame.display.set_caption("Ludo")
 screen = pygame.display.set_mode((680, 700), SCALED)
@@ -49,10 +45,6 @@ winnerSound = mixer.Sound("asserts/Sound/Reached Star.wav")
 FONT       = pygame.font.Font('freesansbold.ttf', 16)
 SMALL_FONT = pygame.font.Font('freesansbold.ttf', 10)
 TINY_FONT  = pygame.font.Font('freesansbold.ttf', 9)
-
-# ─────────────────────────────────────────────
-#  BOARD CONSTANTS
-# ─────────────────────────────────────────────
 
 SAFE = [
     (240,520),(40,240),(320,40),(520,320),
@@ -128,10 +120,6 @@ for p in range(4):
         lookup[coord] = idx + 1
     PATH_LOOKUP.append(lookup)
 
-# ─────────────────────────────────────────────
-#  GAME STATE
-# ─────────────────────────────────────────────
-
 def fresh_position():
     return [
         [[63,423],[140,423],[63,500],[140,500]],
@@ -158,9 +146,7 @@ game_count    = 0
 HOME     = fresh_home()
 position = fresh_position()
 
-# ─────────────────────────────────────────────
-#  TURN INDICATOR
-# ─────────────────────────────────────────────
+# TURN INDICATOR
 
 TURN_COLORS_RGB = [(220,50,50),(50,200,50),(220,200,50),(50,130,220)]
 TURN_CORNERS    = [(25,570),(25,30),(575,30),(575,570)]
@@ -170,9 +156,7 @@ def draw_turn_indicator():
     pygame.draw.circle(screen, (255,255,255), (cx,cy), 8)
     pygame.draw.circle(screen, TURN_COLORS_RGB[currentPlayer], (cx,cy), 8, 2)
 
-# ─────────────────────────────────────────────
-#  BAYESIAN NETWORK — WIN PROBABILITY
-# ─────────────────────────────────────────────
+# BAYESIAN NETWORK — WIN PROBABILITY
 
 bn_model = DiscreteBayesianNetwork([
     ('PiecesInHome', 'Win'),
@@ -317,10 +301,7 @@ def draw_bayesian_panel(probs):
             pygame.draw.rect(screen, (255,255,255),
                              (x-1, BN_BAR_Y-1, BN_BAR_MAX_W+2, BN_BAR_H+2), 1, border_radius=4)
 
-# ─────────────────────────────────────────────
-#  CSV LOGGING
-# ─────────────────────────────────────────────
-
+#csv logging
 CSV_PATH = 'asserts/Path/ludo_data.csv'
 
 def save_to_csv(player, dice_value, action):
@@ -338,9 +319,8 @@ def save_to_csv(player, dice_value, action):
                 'chosen_token'
             ])
         writer.writerow(feats + [action])
-# ─────────────────────────────────────────────
-#  DECISION TREE AGENT
-# ─────────────────────────────────────────────
+
+#DECISION TREE 
 
 DT_RETRAIN_EVERY = 20
 DT_MIN_SAMPLES   = 20
@@ -453,9 +433,7 @@ def choose_action_dt(player, dice_value, candidates):
         key=lambda c: proba[classes.index(c)] if c in classes else 0.0
     )
 
-# ─────────────────────────────────────────────
-#  UTILITY-BASED AGENT
-# ─────────────────────────────────────────────
+#UTILITY-BASED AGENT
 
 class UtilityBasedAgent:
     UTILITY = {
@@ -537,9 +515,7 @@ class UtilityBasedAgent:
 
 utility_agent = UtilityBasedAgent()
 
-# ─────────────────────────────────────────────
-#  GAME LOGIC
-# ─────────────────────────────────────────────
+#  game logic
 
 def is_possible(x, y):
     if position[x][y] == WINNER[x]:
@@ -598,9 +574,7 @@ def check_winner():
     else:
         currentPlayer = (currentPlayer + 1) % 4
 
-# ─────────────────────────────────────────────
-#  DISPLAY
-# ─────────────────────────────────────────────
+#  display
 
 def draw_tokens():
     TOKEN_W = 35
@@ -662,9 +636,6 @@ def show_all():
     draw_turn_indicator()
     draw_bayesian_panel(bayesian_win_probability())
 
-# ─────────────────────────────────────────────
-#  PAUSE SYSTEM
-# ─────────────────────────────────────────────
 
 paused = False
 
@@ -676,9 +647,7 @@ def draw_pause_overlay():
     txt        = pause_font.render("PAUSED", True, (255, 255, 255))
     screen.blit(txt, (280 - txt.get_width() // 2, 280))
 
-# ─────────────────────────────────────────────
 #  GAME MODE SELECTION SCREEN
-# ─────────────────────────────────────────────
 if dt_sample_count >= DT_MIN_SAMPLES:
     print(f"Pre-training DT on {dt_sample_count} samples...")
     _dt_retrain()
@@ -718,10 +687,7 @@ while game_type is None:
                 if rect.collidepoint(pygame.mouse.get_pos()):
                     game_type = i + 1
 
-# ─────────────────────────────────────────────
 #  MAIN GAME LOOP
-# ─────────────────────────────────────────────
-
 running = True
 
 while running:
@@ -766,7 +732,7 @@ while running:
                             check_winner()
                             break
 
-    # ── AI TURN ──
+    #  AI TURN 
     is_ai = (
         game_type == 1 or
         (game_type == 2 and currentPlayer != 0) or
@@ -814,7 +780,7 @@ while running:
                 move_token(acting_player, action)
                 check_winner()
 
-    # ── GAME OVER ──
+
     if len(winnerRank) >= 3:
         game_count += 1
         print(f"Game {game_count} ended. DT samples: {dt_sample_count}")
@@ -854,9 +820,5 @@ while running:
     pygame.display.update()
     if len(winnerRank) < 3 and not paused:
         pygame.time.delay(1000)
-
-# ─────────────────────────────────────────────
-#  QUIT
-# ─────────────────────────────────────────────
 
 pygame.quit()
