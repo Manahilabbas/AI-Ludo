@@ -1,4 +1,4 @@
-# AI Ludo 🎲
+# AI Ludo
 
 A four-player Ludo game in Python where the computer players choose their moves with a utility-based agent instead of at random. A Bayesian network estimates each player's chance of winning live during the game, and a Q-learning module records what it learns from AI moves across sessions.
 
